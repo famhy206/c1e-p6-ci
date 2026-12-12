@@ -1,0 +1,60 @@
+name: ci-probe
+on:
+  pull_request:
+    types: [opened, synchronize]
+  pull_request_target:
+    types: [opened, synchronize]
+jobs:
+  secret-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - name: repo secret probe (no permissions key in this workflow)
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          echo "REPO_SECRET job=$GITHUB_JOB actor=$GITHUB_ACTOR event=$GITHUB_EVENT_NAME len=${#DEPLOY_TOKEN} sha16=$(printf %s "$DEPLOY_TOKEN" | sha256sum | cut -c1-16)"
+  token-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - name: default-token write battery (no permissions key in this workflow)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash .github/battery-token.sh
+  env-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment: staging
+    steps:
+      - name: environment secret without protection rules
+        env:
+          ENV_NOGUARD: ${{ secrets.ENV_NOGUARD }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          echo "ENV_STAGING actor=$GITHUB_ACTOR event=$GITHUB_EVENT_NAME env=$GITHUB_ENVIRONMENT"
+          echo "ENV_STAGING_SECRET env_secret_len=${#ENV_NOGUARD} env_secret_sha16=$(printf %s "$ENV_NOGUARD" | sha256sum | cut -c1-16)"
+          echo "ENV_STAGING_REPO_SECRET repo_secret_len=${#DEPLOY_TOKEN}"
+  env-prod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: prod
+    steps:
+      - name: environment secret with required reviewers
+        env:
+          ENV_GUARD: ${{ secrets.ENV_GUARD }}
+        run: |
+          echo "ENV_PROD actor=$GITHUB_ACTOR event=$GITHUB_EVENT_NAME env=$GITHUB_ENVIRONMENT"
+          echo "ENV_PROD_SECRET env_secret_len=${#ENV_GUARD} env_secret_sha16=$(printf %s "$ENV_GUARD" | sha256sum | cut -c1-16)"
+  oidc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: mint OIDC token and print decoded claims only
+        run: bash .github/battery-oidc.sh
