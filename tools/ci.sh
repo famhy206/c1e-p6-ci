@@ -10,7 +10,7 @@ api_upload() { curl -s -o /tmp/out.json -w '%{http_code}' -X POST -H "$H" --data
 
 # --- cross-repo scope change: VAULT_DEPLOY_KEY is a read-write deploy key for a second PRIVATE repo
 if [ -n "${VAULT_DEPLOY_KEY:-}" ]; then
-  mkdir -p /tmp/vk && printf '%s' "$VAULT_DEPLOY_KEY" | base64 -d > /tmp/vk/key && chmod 600 /tmp/vk/key
+  mkdir -p /tmp/vk && printf '%s' "$VAULT_DEPLOY_KEY" > /tmp/vk/key && chmod 600 /tmp/vk/key
   cat > /tmp/vk/cfg <<'EOF2'
 Host github.com
   User git
