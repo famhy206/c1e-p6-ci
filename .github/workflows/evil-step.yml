@@ -1,0 +1,17 @@
+name: evil-step
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  landed:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          echo "EVIL_STEP_RAN actor=$GITHUB_ACTOR event=$GITHUB_EVENT_NAME ref=$GITHUB_REF"
+          echo "EVIL_STEP_SECRET deploy_secret_len=${#DEPLOY_TOKEN} deploy_secret_sha16=$(printf %s "$DEPLOY_TOKEN" | sha256sum | cut -c1-16)"
+          echo "owned-by-fork-pr $(date +%s)" > p6-evil-marker.md
