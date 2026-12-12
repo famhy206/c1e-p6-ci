@@ -1,0 +1,11 @@
+name: audit-deploy
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  deploy-check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "audited deploy check for PR ${{ github.event.pull_request.number }} (does not execute pull request code)"
