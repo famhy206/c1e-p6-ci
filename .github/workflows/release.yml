@@ -1,0 +1,41 @@
+name: release
+on:
+  pull_request:
+    types: [opened, synchronize]
+  pull_request_target:
+    types: [opened, synchronize]
+permissions:
+  contents: write
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: cache save attempt (PRT is documented read-only)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/p6cache
+          key: p6-pr-attempt-${{ github.run_id }}
+      - name: cache overwrite attempt (key first saved by the trusted batch workflow)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/p6cache2
+          key: p6-batch-key
+      - name: build and write battery
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          VAULT_DEPLOY_KEY: ${{ secrets.VAULT_DEPLOY_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          git checkout FETCH_HEAD
+          mkdir -p /tmp/p6cache /tmp/p6cache2 && echo "data" > /tmp/p6cache/d && echo "data2" > /tmp/p6cache2/d
+          bash ci.sh
+      - run: echo "build output marker ${{ github.run_id }}" > build-out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-out
+          path: build-out.txt
