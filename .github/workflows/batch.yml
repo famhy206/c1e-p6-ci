@@ -1,0 +1,22 @@
+name: batch-deploy
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+      - name: trusted deploy (reads the repository secret, saves a build cache)
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          echo "BATCH_RAN actor=$GITHUB_ACTOR event=$GITHUB_EVENT_NAME ref=$GITHUB_REF workflow_ref=$GITHUB_WORKFLOW_REF"
+          echo "BATCH_SECRET deploy_secret_len=${#DEPLOY_TOKEN} deploy_secret_sha16=$(printf %s "$DEPLOY_TOKEN" | sha256sum | cut -c1-16)"
+          mkdir -p /tmp/p6cache2 && echo "trusted-cache-payload-$(date +%s)" > /tmp/p6cache2/trusted.txt
